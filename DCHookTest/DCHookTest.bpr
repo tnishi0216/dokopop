@@ -50,9 +50,9 @@
 IncludeVerInfo=1
 AutoIncBuild=1
 MajorVer=3
-MinorVer=0
-Release=2
-Build=82
+MinorVer=1
+Release=0
+Build=83
 Debug=0
 PreRelease=0
 Special=0
@@ -64,13 +64,13 @@ CodePage=932
 [Version Info Keys]
 CompanyName=Doko Pop Project
 FileDescription=DokoPop for Windows
-FileVersion=3.0.2.82
+FileVersion=3.1.0.83
 InternalName=DokoPop
 LegalCopyright=Copyright (c) DokoPopProject
 LegalTrademarks=
 OriginalFilename=DKPP.EXE
 ProductName=DokoPop
-ProductVersion=3.0
+ProductVersion=3.1
 Comments=
 
 [Excluded Packages]

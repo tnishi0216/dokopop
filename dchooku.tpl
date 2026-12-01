@@ -3,21 +3,21 @@
  DCHOOK/Unicode Document Template
 ------------------------------------------------------------------------
 %NEWMAJOR=3
-%NEWMINOR=0
-%NEWRELEASE=2
+%NEWMINOR=1
+%NEWRELEASE=0
 %POST=
 %OLDMAJOR=3
 %OLDMINOR=0
-%OLDRELEASE=1
+%OLDRELEASE=2
 %OLDPOST=
 
 %DATE_Y=26		公開日
-%DATE_M=07
-%DATE_D=05
+%DATE_M=12
+%DATE_D=01
 
 %TIME_H=03
-%TIME_M=00
-%TIME_S=02
+%TIME_M=01
+%TIME_S=00
 
 %DATE_YY=20%DATE_Y%
 %VERSION = %NEWMAJOR%.%NEWMINOR%.%NEWRELEASE%%POST%
@@ -49,13 +49,16 @@
 
 ****************** UPDATE 内容 **************************************
 <*UPDATE.TXT
->> Ver.3.0.2 <<
-  ・正式リリース
+>> Ver.3.1.0 <<
+  ・PDICとの通信方式をDDEからWM_COPYDATAに変更
 
 ##EOF
 ******************** DokoPop! の変更履歴 ****************************
 ##<*HISTORY.TXT
 ##>UPDATE.TXT
+
+>> Ver.3.0.2 <<
+  ・正式リリース
 
 >> Ver.3.0.1 <<
   ・文字認識はTesseract-OCRに変更など
