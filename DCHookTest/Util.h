@@ -6,7 +6,7 @@
 /*------------------------------------------*/
 /*		Configuration						*/
 /*------------------------------------------*/
-#define	USE_DDE		1	// Popup Searchは、DDEで行う,
+#define	USE_DDE		0	// Popup Searchは、DDEで行う,
 						// otherwise uses WM_COPYDATA message. 
 
 #ifdef USE_UNICODE

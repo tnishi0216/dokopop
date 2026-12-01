@@ -990,15 +990,41 @@ HWND TDCHookMainForm::FindPdic( )
 	return hWin;
 }
 #if !USE_DDE
-LRESULT TDCHookMainForm::SendCopyData( HWND hwnd, int message, const char *str )
+// WM_COPYDATAによる方法
+
+// WM_COPYDATA code //
+#define	WMCD_GETVERSION		0x0001
+#define	WMCD_GETPDICVERSION	0x0002
+#define	WMCD_CHECKOPEN		0x0010
+#define	WMCD_AUTOSEARCH		0x0020
+#define	WMCD_AUTOSEARCHMODE	0x0021
+
+#define	WMCD_ISOPENED			0x0080
+#define	WMCD_CLOSE				0x0081
+
+#define	WMCD_POPUPSEARCH		0x0100
+#define	WMCD_POPUPSEARCH2		0x0101
+#define	WMCD_POPUPSEARCH3		0x0102
+#define	WMCD_POPUPSEARCHPOINT	0x0103
+#define	WMCD_POPUPSEARCHCONFIG	0x0104
+#define	WMCD_POPUPSEARCHDIALOG	0x0105
+#define	WMCD_POPUPSEARCHWINDOW	0x0106
+#define	WMCD_POPUPSEARCHURL		0x0107
+
+#define	WMCD_SPELLCHECK			0x0110
+
+#define	WMCD_INPUTWORD3			0x0123
+
+LRESULT TDCHookMainForm::SendCopyData( HWND hwnd, int message, const tchar *str )
 {
 	COPYDATASTRUCT cds;
 	cds.dwData = message;
-	cds.lpData = (LPSTR)str;
-	cds.cbData = lstrlen(str)+1;
-	SendMessage( hwnd, WM_COPYDATA, (WPARAM)Handle, (LPARAM)&cds );
+	cds.lpData = (LPTSTR)str;
+	cds.cbData = (_tcslen(str)+1)*sizeof(tchar);
+	return SendMessage( hwnd, WM_COPYDATA, (WPARAM)Handle, (LPARAM)&cds );
 }
 #endif
+
 void TDCHookMainForm::ClosePdic( TDdeClientConv *dde )
 {
 	dde->CloseLink();
@@ -1007,6 +1033,7 @@ void TDCHookMainForm::ClosePdic( TDdeClientConv *dde )
 // XX.XX.XXXX (hex) 1+1+2 byte構成
 int TDCHookMainForm::GetPdicVersion()
 {
+#if USE_DDE
 	TDdeClientConv *PdicDde = OpenPdic("PDIC");
 	if (!PdicDde) return 0;
 	int version = 0;
@@ -1029,6 +1056,12 @@ int TDCHookMainForm::GetPdicVersion()
 #endif
 	ClosePdic( PdicDde );
 	return version;
+#else
+	HWND hwnd = FindPdic();
+	if ( !hwnd ) return 0;	// no version info
+
+	return SendCopyData( hwnd, WMCD_GETPDICVERSION, _t("") );
+#endif
 }
 // click_pos: mouse clickされたtext上の文字位置(text先頭からのoffset)
 bool TDCHookMainForm::DoPopup( const tchar *text, int click_pos, const tchar *prevtext, bool movesend )
@@ -1150,51 +1183,35 @@ bool TDCHookMainForm::DoPopup( const tchar *text, int click_pos, const tchar *pr
 	}
 	ClosePdic( PdicDde );
 #else	// !USE_DDE
-		// WM_COPYDATAによる方法(まだdocument化されていない方法(Ver.4.30)
-		// PDIC/W32 Ver.4.22～に対応
-		// ただし、Ver.4.29までは、WMCD_POPUPSEARCHとWMCD_POPUPSEARCH2は同じ
-
-	// WM_COPYDATA code //
-	// 以下の数値は将来変わる可能性がある(undocumented) //
-	#define	WMCD_GETVERSION		0x0001
-	#define	WMCD_CHECKOPEN		0x0010
-	#define	WMCD_AUTOSEARCH		0x0020
-	#define	WMCD_AUTOSEARCHMODE	0x0021
-
-	#define	WMCD_ISOPENED			0x0080
-	#define	WMCD_CLOSE				0x0081
-
-	#define	WMCD_POPUPSEARCH		0x0100
-	#define	WMCD_POPUPSEARCH2		0x0101
-	#define	WMCD_POPUPSEARCHPOINT	0x0102
-	#define	WMCD_POPUPSEARCHCONFIG	0x0103
-	#define	WMCD_POPUPSEARCHDIALOG	0x0104
-	#define	WMCD_POPUPSEARCHWINDOW	0x0105
-
-	#define	WMCD_SPELLCHECK			0x0110
-
 	HWND hwnd = FindPdic();
 	if ( !hwnd ){
 		ct--;
-		return;
+		return true;
 	}
 
 	bool r;
 	if ( CtrlClose )
-		SendCopyData( hwnd, WMCD_POPUPSEARCHCONFIG, "c1" );
+		SendCopyData( hwnd, WMCD_POPUPSEARCHCONFIG, _t("c1") );
 	POINT pt;
 	GetCursorPos( &pt );
-	char buf[20];
-	wsprintf( buf, "%d,%d", pt.x, pt.y );
+	tchar buf[20];
+	wsprintfW( buf, _t("%d,%d"), pt.x, pt.y );
 	SendCopyData( hwnd, WMCD_POPUPSEARCHPOINT, buf );
 	if ( prevtext && (prevtext != text) ){
-		DBW("prevtext=%s",prevtext);
-		SendCopyData( hwnd, WMCD_POPUPSEARCH2, prevtext );
+		int len = _tcslen(prevtext);
+		tchar *buf = new tchar[len+10];
+		_itow( STR_DIFF(text, prevtext) + click_pos, buf, 10 );	// クリック位置
+		tchar *dp = buf + _tcslen(buf);
+		*dp++ = ',';
+		wcscpy( dp, prevtext );
+		DBW("prevtext(buf)=%s",buf);
+		SendCopyData( hwnd, WMCD_POPUPSEARCH3, buf );
+		delete[] buf;
 	} else {
 		DBW("text=%s",text);
 		SendCopyData( hwnd, WMCD_POPUPSEARCH, text );
 	}
-	SendCopyData( hwnd, WMCD_CLOSE, "" );
+	SendCopyData( hwnd, WMCD_CLOSE, _t("") );
 #endif	// !USE_DDE
 	ct--;
 	DBW("DCHook:Exit Popup:%d",ct);
@@ -1217,7 +1234,7 @@ void TDCHookMainForm::EvPopup(TMessage &msg)
 	if (!msg.LParam)
 		return;
 
-	int pdicVer = GetPdicVersion();
+	const int pdicVer = GetPdicVersion();
 	const int numPrev = pdicVer >= 0x050A0018 ? 2 : 1;	// ver.5.10.24以上
 		
 	tchar *text = (tchar*)msg.LParam;

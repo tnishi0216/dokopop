@@ -176,7 +176,7 @@ public:		// ÉÜÅ[ÉUÅ[êÈåæ
 
 	// WM_COPYDATA control //
 	HWND FindPdic( );
-	LRESULT SendCopyData( HWND hwnd, int message, const char *str );
+	LRESULT SendCopyData( HWND hwnd, int message, const tchar *str );
 
 	void NotifyDNF();
 	void Reboot();
